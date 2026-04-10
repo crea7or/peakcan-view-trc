@@ -31,7 +31,16 @@ def parse_args() -> argparse.Namespace:
         default=[],
         help=(
             "Only show decoded frames whose DBC message name matches this value. "
-            "Can be passed multiple times delimited by comma."
+            "Can be passed multiple times or as a list delimited by ',' or '|'."
+        ),
+    )
+    parser.add_argument(
+        "--signal-name",
+        action="append",
+        default=[],
+        help=(
+            "Only show these decoded signal names. Can be passed multiple times "
+            "or as a list delimited by ',' or '|'."
         ),
     )
     return parser.parse_args()
@@ -48,7 +57,7 @@ def format_value(value):
 def parse_message_names(values: list[str]) -> set[str]:
     names: set[str] = set()
     for value in values:
-        for item in re.split(r"[,]", value):
+        for item in re.split(r"[|,]", value):
             name = item.strip()
             if name:
                 names.add(name)
@@ -92,8 +101,10 @@ def decode_log(
     dbc_path: Path,
     hide_unknown: bool,
     message_names: set[str],
+    signal_names: set[str],
 ) -> int:
     database = cantools.database.load_file(str(dbc_path))
+    message_name_width = max(len(message.name) for message in database.messages) + 1
     decoded_count = 0
 
     with trc_path.open("r", encoding="utf-8", errors="replace") as handle:
@@ -121,10 +132,19 @@ def decode_log(
                 continue
 
             decoded = message.decode(frame["data"], decode_choices=True)
+            if signal_names:
+                decoded = {
+                    name: value
+                    for name, value in decoded.items()
+                    if name in signal_names
+                }
+                if not decoded:
+                    continue
+
             signals = ", ".join(
                 f"{name}={format_value(value)}" for name, value in decoded.items()
             )
-            print(f"{prefix} {message.name}: {signals}")
+            print(f"{prefix} {message.name:<{message_name_width}}: {signals}")
             decoded_count += 1
 
     return decoded_count
@@ -141,11 +161,13 @@ def main() -> int:
         raise SystemExit(f"DBC file not found: {dbc_path}")
 
     message_names = parse_message_names(args.message_name)
+    signal_names = parse_message_names(args.signal_name)
     decoded_count = decode_log(
         trc_path,
         dbc_path,
         hide_unknown=args.no_unknown,
         message_names=message_names,
+        signal_names=signal_names,
     )
     print(f"\nDecoded {decoded_count} frame(s).")
     return 0

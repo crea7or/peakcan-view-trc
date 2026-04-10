@@ -42,6 +42,9 @@ Arguments:
 - `--message-name`
   Filters decoded output by DBC message name.
 
+- `--signal-name`
+  Filters decoded output by signal name and prints only matching signals.
+
 ## Message Name Filtering
 
 You can filter by one or more DBC message names.
@@ -65,6 +68,46 @@ python .\decode_trc.py --trc .\logs.03.04.26.trc --dbc .\CANFD_V6.1.0_20251206.d
 ```
 
 When `--message-name` is used, only matching decoded messages are printed.
+
+## Signal Name Filtering
+
+You can also filter individual signals and print only those signals from decoded messages.
+
+Single signal:
+
+```shell
+python .\decode_trc.py --trc .\ent_logs.03.04.26.trc --dbc .\ATOM_CANFD_Matrix_ET_V6.1.0_20251206_IVI_SFI.dbc --signal-name VCU_ActualGear
+```
+
+Signal filter together with message filter:
+
+```shell
+python .\decode_trc.py --trc .\ent_logs.03.04.26.trc --dbc .\ATOM_CANFD_Matrix_ET_V6.1.0_20251206_IVI_SFI.dbc --message-name VCU_MCU_03 --signal-name VCU_ActualGear
+```
+
+Multiple signals with repeated option:
+
+```shell
+python .\decode_trc.py --trc .\ent_logs.03.04.26.trc --dbc .\ATOM_CANFD_Matrix_ET_V6.1.0_20251206_IVI_SFI.dbc --signal-name VCU_ActualGear --signal-name MessageCounter_095
+```
+
+Multiple signals separated with `|`:
+
+```shell
+python .\decode_trc.py --trc .\ent_logs.03.04.26.trc --dbc .\ATOM_CANFD_Matrix_ET_V6.1.0_20251206_IVI_SFI.dbc --signal-name "VCU_ActualGear|MessageCounter_095"
+```
+
+Multiple signals separated with `,`:
+
+```shell
+python .\decode_trc.py --trc .\ent_logs.03.04.26.trc --dbc .\ATOM_CANFD_Matrix_ET_V6.1.0_20251206_IVI_SFI.dbc --signal-name "VCU_ActualGear,MessageCounter_095"
+```
+
+When `--signal-name` is used:
+
+- only matching signals are printed
+- messages with no matching signals are skipped
+- it can be combined with `--message-name`
 
 ## Output Format
 
